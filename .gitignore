@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+data/*.sqlite
+data/*.sqlite-*
+feeds/*.xml
+logs/*.log
+feeds/*.tmp
+samples/*.html
+samples/*.headers
+samples/*.xml

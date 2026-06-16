@@ -1,0 +1,10 @@
+sources:
+  nodeseek:
+    name: NodeSeek
+    adapter: nodeseek
+    url: https://rss.nodeseek.com/
+    interval_minutes: 45
+
+server:
+  host: 127.0.0.1
+  port: 8788
