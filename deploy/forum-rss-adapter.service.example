@@ -4,10 +4,11 @@ After=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/lhb/forum-rss-adapter
-Environment=FORUM_RSS_DB=/home/lhb/forum-rss-adapter/data/items.sqlite
+User=__USER__
+WorkingDirectory=__APP_DIR__
+Environment=FORUM_RSS_DB=__DB_PATH__
 Environment=BIND=127.0.0.1:8788
-ExecStart=/home/lhb/forum-rss-adapter/.venv/bin/python app.py
+ExecStart=__PYTHON_BIN__ app.py
 Restart=on-failure
 RestartSec=10
 

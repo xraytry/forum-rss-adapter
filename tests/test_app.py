@@ -82,6 +82,32 @@ class AppTest(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(app.FEED_PATH.read_text(encoding="utf-8"), "OLD FEED")
 
+    def test_parse_bind_allows_localhost_loopback_and_private_ipv4(self) -> None:
+        self.assertEqual(app.parse_bind("localhost:8788"), ("localhost", 8788))
+        self.assertEqual(app.parse_bind("127.0.0.1:8788"), ("127.0.0.1", 8788))
+        self.assertEqual(app.parse_bind("10.1.2.3:1"), ("10.1.2.3", 1))
+        self.assertEqual(app.parse_bind("172.16.0.1:65535"), ("172.16.0.1", 65535))
+        self.assertEqual(app.parse_bind("172.31.255.254:8788"), ("172.31.255.254", 8788))
+        self.assertEqual(app.parse_bind("192.168.1.10:8788"), ("192.168.1.10", 8788))
+
+    def test_parse_bind_rejects_unsafe_or_malformed_values(self) -> None:
+        invalid_values = [
+            "0.0.0.0:8788",
+            "8.8.8.8:8788",
+            "127.0.0.2:8788",
+            "169.254.1.1:8788",
+            "172.32.0.1:8788",
+            "192.168.300.1:8788",
+            "127.0.0.1:0",
+            "127.0.0.1:65536",
+            "127.0.0.1:not-a-port",
+            "127.0.0.1",
+        ]
+        for value in invalid_values:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    app.parse_bind(value)
+
 
 if __name__ == "__main__":
     unittest.main()

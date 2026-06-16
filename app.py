@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import os
-import re
 import shutil
 import sqlite3
 from contextlib import asynccontextmanager
@@ -23,6 +23,11 @@ LOGS_DIR = Path(os.environ.get("FORUM_RSS_LOGS_DIR", APP_DIR / "logs"))
 DB_PATH = Path(os.environ.get("FORUM_RSS_DB", DATA_DIR / "items.sqlite"))
 FEED_PATH = FEEDS_DIR / "nodeseek.xml"
 TZ = ZoneInfo("Asia/Shanghai")
+ALLOWED_BIND_NETWORKS = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+)
 
 
 SCHEMA = """
@@ -235,7 +240,6 @@ def write_feed_atomically(feed_xml: str) -> None:
     FEEDS_DIR.mkdir(parents=True, exist_ok=True)
     tmp_path = FEED_PATH.with_suffix(".xml.tmp")
     tmp_path.write_text(feed_xml, encoding="utf-8")
-    FEED_PATH.write_text("", encoding="utf-8") if False else None
     shutil.move(str(tmp_path), str(FEED_PATH))
 
 
@@ -330,9 +334,30 @@ def parse_bind(value: str) -> tuple[str, int]:
     if ":" not in value:
         raise ValueError("bind must be HOST:PORT")
     host, port_text = value.rsplit(":", 1)
-    if not re.match(r"^(127\.0\.0\.1|localhost|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)", host):
-        raise ValueError("bind host must be localhost, 127.0.0.1, or LAN address")
-    port = int(port_text)
+
+    if not host:
+        raise ValueError("bind host must not be empty")
+
+    if host == "localhost":
+        pass
+    else:
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError as exc:
+            raise ValueError("bind host must be localhost, 127.0.0.1, or private IPv4 address") from exc
+        if ip.version != 4:
+            raise ValueError("bind host must be an IPv4 address")
+        if str(ip) == "0.0.0.0":
+            raise ValueError("bind host must not be 0.0.0.0")
+        if ip != ipaddress.ip_address("127.0.0.1") and not any(ip in network for network in ALLOWED_BIND_NETWORKS):
+            raise ValueError("bind host must be localhost, 127.0.0.1, or private IPv4 address")
+
+    try:
+        port = int(port_text)
+    except ValueError as exc:
+        raise ValueError("bind port must be an integer") from exc
+    if not 1 <= port <= 65535:
+        raise ValueError("bind port must be 1-65535")
     return host, port
 
 

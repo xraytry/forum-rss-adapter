@@ -1,23 +1,26 @@
 # DEPLOY_NOTES
 
-## Local Build Result
+## Scope
 
-本机无法创建 `/home/lhb/forum-rss-adapter`，因为 macOS 的 `/home/lhb` 路径不可写；代码已完整实现于：
+本文只记录部署思路和检查项。本次仓库整理不部署、不连接远端服务、不创建 systemd 服务、不修改 Caddy、不修改服务转发、不修改 Nextflux。
 
-```text
-/Users/apple/Documents/健康追踪/forum-rss-adapter
+## Preflight
+
+在目标机器上先确认实际用户、目录和 Python：
+
+```bash
+whoami
+echo $HOME
+pwd
+python --version
 ```
 
-部署到 openclawonly/NAS 时建议放置到：
-
-```text
-/home/lhb/forum-rss-adapter
-```
+不要假设目标用户或家目录名称。部署模板里的 `__APP_DIR__`、`__PYTHON_BIN__`、`__DB_PATH__`、`__USER__` 必须根据这些命令的输出替换。
 
 ## Install
 
 ```bash
-cd /home/lhb/forum-rss-adapter
+cd __APP_DIR__
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/fetch_once.py
@@ -38,17 +41,16 @@ Nextflux 在另一台局域网机器时，只能绑定局域网 IP，例如：
 BIND=192.168.1.10:8788 .venv/bin/python app.py
 ```
 
-不要公网开放。
+Nextflux / Miniflux 后端才是实际拉取 RSS 的组件。`127.0.0.1` 只适合同一实例 / 同一网络命名空间；跨 LightOS / LPK / 容器 namespace 时，必须使用 Nextflux 后端可达的内网地址，或单独设计服务转发。当前阶段不要公网开放 adapter，也不加认证；如果未来需要跨实例访问，必须单独设计安全暴露方案。
 
-## Systemd User Service
+## Systemd Service Template
 
-```bash
-mkdir -p ~/.config/systemd/user
-cp deploy/forum-rss-adapter.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now forum-rss-adapter.service
-systemctl --user status forum-rss-adapter.service
-```
+仓库只提供 `deploy/forum-rss-adapter.service.example`。使用前先复制到目标机器自己的服务目录，并替换所有占位符：
+
+- `__APP_DIR__`
+- `__PYTHON_BIN__`
+- `__DB_PATH__`
+- `__USER__`
 
 ## Verify
 

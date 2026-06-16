@@ -50,3 +50,5 @@ python3 -m venv .venv
 .venv/bin/python scripts/validate_feed.py feeds/nodeseek.xml
 BIND=127.0.0.1:8788 .venv/bin/python app.py
 ```
+
+`config.example.yaml` is a future configuration reference only; the current runtime reads environment variables.
